@@ -71,8 +71,9 @@ docker push YOUR_DOCKERHUB_USER/pixelhq-backend:latest
 | `DIRECT_URL` | Yes | Session pooler (port 5432) for migrations |
 | `JWT_ACCESS_SECRET` | Yes | 64+ byte random hex |
 | `JWT_REFRESH_SECRET` | Yes | 64+ byte random hex |
-| `FRONTEND_URL` | Yes | CORS origin (deployed frontend URL) |
-| `CORS_ORIGINS` | No | Comma-separated extra origins |
+| `FRONTEND_URL` | Yes | Primary frontend URL (used when CORS is restricted) |
+| `CORS_ORIGINS` | No | `*` for all origins, or comma-separated list |
+| `CORS_ALLOW_ALL` | No | `true` to allow any origin (works with cookies/auth) |
 | `PORT` | No | Default `4000` |
 | `HOST` | No | Default `0.0.0.0` |
 | `SKIP_MIGRATIONS` | No | `true` to skip migrate on startup |
@@ -108,4 +109,4 @@ Fixed — production Docker logs to stdout only. Set `LOG_TO_FILE=true` only if 
 
 ### CORS errors
 
-Set `FRONTEND_URL` to exact frontend origin. Use `CORS_ORIGINS` for multiple domains.
+Set `CORS_ORIGINS=*` or `CORS_ALLOW_ALL=true` to allow all origins. For a locked-down setup, set `FRONTEND_URL` to the exact frontend origin, or use `CORS_ORIGINS` for multiple domains.

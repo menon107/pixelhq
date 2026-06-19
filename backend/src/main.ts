@@ -21,7 +21,13 @@ import { PresenceService } from './modules/presence/presence.service';
 import { OfficeGateway } from './gateways/office.gateway';
 import { errorHandler } from './common/filters/error.filter';
 
-function parseCorsOrigins(): string | string[] {
+function getCorsOrigin(): boolean | string | string[] {
+  if (
+    process.env.CORS_ALLOW_ALL === 'true' ||
+    process.env.CORS_ORIGINS === '*'
+  ) {
+    return true;
+  }
   const raw = process.env.CORS_ORIGINS || process.env.FRONTEND_URL || 'http://localhost:3000';
   const origins = raw.split(',').map((o) => o.trim()).filter(Boolean);
   return origins.length === 1 ? origins[0] : origins;
@@ -33,7 +39,7 @@ async function bootstrap() {
 
   // ---- CORS ----
   const corsOptions = {
-    origin: parseCorsOrigins(),
+    origin: getCorsOrigin(),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
