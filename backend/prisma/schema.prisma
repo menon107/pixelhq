@@ -1,0 +1,343 @@
+// ============================================================
+// PIXELHQ DATABASE SCHEMA
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ---- USERS ----
+model User {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  name            String
+  passwordHash    String
+  role            UserRole  @default(member)
+  isVerified      Boolean   @default(false)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  profile         Profile?
+  avatar          Avatar?
+  status          UserStatus?
+  messages        Message[]
+  notifications   Notification[]
+  presenceSessions PresenceSession[]
+  voiceParticipants VoiceParticipant[]
+  announcements   Announcement[]
+  stickyNotes     StickyNote[]
+  refreshTokens   RefreshToken[]
+  activityLogs    ActivityLog[]
+
+  @@map("users")
+}
+
+enum UserRole {
+  admin
+  member
+  guest
+}
+
+// ---- PROFILE ----
+model Profile {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  headline     String   @default("")
+  department   String   @default("")
+  bio          String   @default("")
+  timezone     String   @default("UTC")
+  linkedinUrl  String?
+  githubUrl    String?
+  twitterUrl   String?
+  pronouns     String?
+  location     String?
+  phone        String?
+  startDate    DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+// ---- AVATAR ----
+model Avatar {
+  id         String   @id @default(uuid())
+  userId     String   @unique
+  color      String   @default("#6366f1")
+  skinTone   String   @default("#e8d5c4")
+  hairColor  String   @default("#2d1810")
+  outfit     String   @default("casual_blue")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("avatars")
+}
+
+// ---- USER STATUS ----
+model UserStatus {
+  id          String     @id @default(uuid())
+  userId      String     @unique
+  statusType  StatusType @default(available)
+  text        String     @default("Available")
+  emoji       String     @default("🟢")
+  color       String     @default("#10b981")
+  isCustom    Boolean    @default(false)
+  expiresAt   DateTime?
+  visibility  String     @default("public")
+  updatedAt   DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_statuses")
+}
+
+enum StatusType {
+  available
+  in_meeting
+  deep_work
+  on_break
+  do_not_disturb
+  away
+  reviewing
+  coding
+  debugging
+  presenting
+  afk
+}
+
+// ---- ROOMS ----
+model Room {
+  id           String   @id @default(uuid())
+  name         String
+  slug         String   @unique
+  description  String   @default("")
+  maxUsers     Int      @default(100)
+  isPublic     Boolean  @default(true)
+  theme        String   @default("dark")
+  mapConfigJson Json
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  zones        Zone[]
+  messages     Message[]
+  presenceSessions PresenceSession[]
+  voiceSessions    VoiceSession[]
+  announcements    Announcement[]
+
+  @@map("rooms")
+}
+
+// ---- ZONES ----
+model Zone {
+  id           String   @id
+  roomId       String
+  name         String
+  icon         String
+  color        String
+  type         String
+  posX         Int
+  posY         Int
+  width        Int
+  height       Int
+  maxOccupants Int      @default(10)
+  description  String   @default("")
+  features     String[] @default([])
+  createdAt    DateTime @default(now())
+
+  room         Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  messages     Message[]
+  voiceSessions VoiceSession[]
+  stickyNotes  StickyNote[]
+
+  @@map("zones")
+}
+
+// ---- PRESENCE SESSIONS ----
+model PresenceSession {
+  id          String    @id @default(uuid())
+  userId      String
+  roomId      String
+  socketId    String
+  posX        Float     @default(7)
+  posY        Float     @default(14)
+  direction   String    @default("down")
+  isMoving    Boolean   @default(false)
+  isSpeaking  Boolean   @default(false)
+  isTyping    Boolean   @default(false)
+  isIdle      Boolean   @default(false)
+  zoneId      String?
+  joinedAt    DateTime  @default(now())
+  lastPingAt  DateTime  @default(now())
+  leftAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, socketId])
+  @@map("presence_sessions")
+}
+
+// ---- MESSAGES ----
+model Message {
+  id          String      @id @default(uuid())
+  senderId    String
+  roomId      String
+  zoneId      String?
+  content     String
+  type        MessageType @default(text)
+  reactions   Json        @default("[]")
+  isDeleted   Boolean     @default(false)
+  editedAt    DateTime?
+  createdAt   DateTime    @default(now())
+
+  sender User  @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  room   Room  @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  zone   Zone? @relation(fields: [zoneId], references: [id])
+
+  @@index([roomId, createdAt])
+  @@index([zoneId, createdAt])
+  @@map("messages")
+}
+
+enum MessageType {
+  text
+  emote
+  system
+  announcement
+}
+
+// ---- VOICE SESSIONS ----
+model VoiceSession {
+  id          String    @id @default(uuid())
+  roomId      String
+  zoneId      String?
+  isActive    Boolean   @default(true)
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+
+  room         Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  zone         Zone?    @relation(fields: [zoneId], references: [id])
+  participants VoiceParticipant[]
+
+  @@map("voice_sessions")
+}
+
+model VoiceParticipant {
+  id             String    @id @default(uuid())
+  voiceSessionId String
+  userId         String
+  isMuted        Boolean   @default(false)
+  isSpeaking     Boolean   @default(false)
+  joinedAt       DateTime  @default(now())
+  leftAt         DateTime?
+
+  session VoiceSession @relation(fields: [voiceSessionId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([voiceSessionId, userId])
+  @@map("voice_participants")
+}
+
+// ---- NOTIFICATIONS ----
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType
+  title     String
+  body      String
+  data      Json?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+enum NotificationType {
+  mention
+  join
+  leave
+  proximity
+  announcement
+  invite
+  system
+}
+
+// ---- ANNOUNCEMENTS ----
+model Announcement {
+  id         String    @id @default(uuid())
+  authorId   String
+  roomId     String
+  title      String
+  content    String
+  isPinned   Boolean   @default(false)
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  room   Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@map("announcements")
+}
+
+// ---- STICKY NOTES ----
+model StickyNote {
+  id        String   @id @default(uuid())
+  zoneId    String
+  authorId  String
+  content   String
+  color     String   @default("#fef08a")
+  posX      Float    @default(0)
+  posY      Float    @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  zone   Zone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@map("sticky_notes")
+}
+
+// ---- REFRESH TOKENS ----
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+// ---- ACTIVITY LOGS ----
+model ActivityLog {
+  id        String   @id @default(uuid())
+  userId    String
+  action    String
+  data      Json?
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("activity_logs")
+}

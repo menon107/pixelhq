@@ -1,0 +1,55 @@
+# Dependencies & build outputs
+**/node_modules
+**/.next
+**/dist
+**/out
+**/build
+**/.turbo
+**/*.tsbuildinfo
+
+# Environment & secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# Git & editor
+.git
+.gitignore
+.github
+.idea
+.vscode
+**/*.swp
+**/*.swo
+
+# Frontend (not needed for backend image)
+frontend/
+
+# Docs & design artifacts
+**/*.md
+!DEPLOYMENT.md
+frontend/PixelHQ*.html
+scripts/
+
+# Tests & coverage
+**/coverage
+**/.nyc_output
+**/__tests__
+**/*.test.ts
+**/*.spec.ts
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+Dockerfile*
+docker-compose*.yml
+.docker
+
+# Logs
+**/*.log
+logs/
+
+# Agent / IDE
+.cursor
+terminals/

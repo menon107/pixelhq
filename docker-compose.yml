@@ -1,0 +1,45 @@
+version: '3.9'
+
+# Local development only — production uses Supabase (see backend/.env DATABASE_URL)
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pixelhq_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: pixelhq_dev
+    ports:
+      - '5433:5432'  # 5433 on host — avoids conflict with local PostgreSQL on 5432
+    volumes:
+      - pixelhq_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: pixelhq_redis
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - pixelhq_redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  pixelhq_pg_data:
+  pixelhq_redis_data:
+
+networks:
+  default:
+    name: pixelhq_network

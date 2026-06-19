@@ -1,0 +1,24 @@
+# Koyeb — PixelHQ Backend (Docker)
+# Deploy via dashboard: New Service → Docker → connect GitHub repo
+# Or CLI: koyeb service create pixelhq-api --docker Dockerfile --ports 4000:http --routes /:4000
+name: pixelhq-api
+type: web
+ports:
+  - port: 4000
+    protocol: http
+routes:
+  - path: /
+    port: 4000
+healthchecks:
+  - port: 4000
+    path: /health
+    interval: 30
+    timeout: 10
+    grace_period: 60
+env:
+  - name: NODE_ENV
+    value: production
+  - name: HOST
+    value: 0.0.0.0
+  - name: PORT
+    value: "4000"
